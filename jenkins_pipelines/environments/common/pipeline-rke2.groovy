@@ -6,6 +6,7 @@ def run(params) {
             def runDeploy = params.run_deployment == null ? true : params.run_deployment
             def runCore = params.run_core == null ? true : params.run_core
             def runSecondary = params.run_secondary == null ? true : params.run_secondary
+            def runSupportconfig = params.run_supportconfig == null ? true : params.run_supportconfig
 
             // Init path env variables
             env.resultdir = "${WORKSPACE}/results"
@@ -131,6 +132,17 @@ def run(params) {
                     stage('Sanity Check') {
                         withIdleTimeout {
                             sh "./terracumber-cli ${common_params} --logfile ${resultdirbuild}/testsuite.log --runstep cucumber --cucumber-cmd 'cd /root/spacewalk/testsuite; ${exports} rake cucumber:sanity_check'"
+                        }
+                    }
+                    // Runs before the core features so the bundle is collected from the freshly installed server and proxy.
+                    // catchError: a failed bundle collection must not skip the core and secondary features after it.
+                    stage('Supportconfig') {
+                        if (runSupportconfig) {
+                            catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                                withIdleTimeout {
+                                    sh "./terracumber-cli ${common_params} --logfile ${resultdirbuild}/testsuite.log --runstep cucumber --cucumber-cmd 'cd /root/spacewalk/testsuite; ${exports} rake cucumber:kubernetes_supportconfig'"
+                                }
+                            }
                         }
                     }
                     // stage('Kubernetes tests') {
