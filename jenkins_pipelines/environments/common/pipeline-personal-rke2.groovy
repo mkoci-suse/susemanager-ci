@@ -139,6 +139,12 @@ def run(params) {
                         sh "./terracumber-cli ${common_params} --logfile ${resultdirbuild}/testsuite.log --runstep cucumber --cucumber-cmd 'cd /root/spacewalk/testsuite; ${exports} rake cucumber:sanity_check'"
                     }
                 }
+                stage('Supportconfig on RKE2') {
+                    // Own inactivity limit: the plugin may print nothing for longer than the 60 minutes of withIdleTimeout
+                    timeout(activity: true, time: 180, unit: 'MINUTES') {
+                        sh "./terracumber-cli ${common_params} --logfile ${resultdirbuild}/testsuite.log --runstep cucumber --cucumber-cmd 'cd /root/spacewalk/testsuite; ${exports} rake cucumber:kubernetes_supportconfig'"
+                    }
+                }
                 stage('Core - Setup') {
                     if (params.run_core) {
                         withIdleTimeout {
